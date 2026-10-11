@@ -1,7 +1,6 @@
 # Robuster Filter: GPS-Ausreißer, ohne echte Manöver zu verwerfen – Streamlit-Demo
 
-<!-- TODO nach dem Deploy: direkt hierher den Live-Link setzen (Leerzeile davor und danach):
-**[→ Demo live ausprobieren](https://sebastianhanisch-robust-filter-demo.streamlit.app/)** -->
+**[→ Demo live ausprobieren](https://sebastianhanisch-robust-filter-demo.streamlit.app/)**
 
 Viertes Stück der Linie **Zustandsschätzung und Filter** in der „Konzepte“-Reihe für die Website „Sebastian Hanisch – Operations Research und Machine Learning“.
 Es setzt [Kalman-Filter](https://github.com/sebastian-hanisch/kalman-filter-demo) fort und behebt dessen benennbare Schwäche **Gauß-Rauschen ohne Ausreißer**: ein einzelner GPS-Sprung wird
@@ -46,7 +45,7 @@ Alle Zahlen: GPS 10 m, Fahrunruhe 0,3 m/s², Tor 99 %, Median des Positionsfehle
 - **Die Wahrheit ist das Modell.** Fahrt, Rauschen und Ausreißerverteilung sind simuliert; die Demo zeigt, was die Regeln unter diesen Annahmen leisten, nicht, wie sie auf echten Spuren abschneiden.
 - **Der Rückfall ist eine Wahl.** Fünf Ablehnungen in Folge sind eine einfache Regel; andere Rückfallregeln (Zeitfenster, Mehrheitsentscheid) können anders abschneiden und sind nicht getestet.
 - **Huber ist hier eine Vereinfachung.** Die Gewichtung vergrößert die Messvarianz um $|u|/c$; sie entspricht der Huber-Verlustfunktion nur näherungsweise.
-- **Im Manöver ist der ungeschützte Filter besser als jede Schutzregel.** Schutz hat einen Preis, der mit der Zahl echter Abweichungen steigt; ein IMM-Ansatz mit mehreren Bewegungsmodellen wäre die naheliegende Antwort und ist hier nicht Teil der Demo.
+- **Im Manöver ist der ungeschützte Filter besser als jede Schutzregel.** Schutz hat einen Preis, der mit der Zahl echter Abweichungen steigt; die naheliegende Antwort, ein IMM mit mehreren Bewegungsmodellen, zeigt die [IMM-Demo](https://github.com/sebastian-hanisch/imm-demo) dieser Linie (mit Tor 5,8 m gegen 9,8 m bei Huber im starken Manöver).
 - **Kein Radsensor.** Der Radsensor würde das Manöver direkt zeigen und die Unterscheidung erleichtern.
 - **Wenige Prozentpunkte sind Zufall.** Bei 40 Fahrten sind einzelne Prozentpunkte beim Anteil verlorener Fahrten nicht belastbar.
 
@@ -74,7 +73,7 @@ Alle Zahlen: GPS 10 m, Fahrunruhe 0,3 m/s², Tor 99 %, Median des Positionsfehle
 
 ## Bewusst nicht umgesetzt
 
-- **Student-t-Filter und Mehrmodell-Ansätze (IMM):** nicht umgesetzt.
+- **Student-t-Filter:** nicht umgesetzt. Mehrmodell-Ansätze (IMM) zeigt die [IMM-Demo](https://github.com/sebastian-hanisch/imm-demo).
 - **Radsensor, echte GPS-Spuren, Straßennetz:** nicht eingebunden.
 - **Optimale Wahl von Rückfall und Schwelle:** die Demo zeigt das Dilemma, nicht die beste Einstellung.
 
