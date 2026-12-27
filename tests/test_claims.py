@@ -2,10 +2,13 @@
 
 Plattformrobust: Bänder statt exakter Werte (CI installiert neueste numpy/scipy)."""
 
+from dataclasses import replace
+
 import pytest
 
 import rbf_constants as C
 import rbf_evaluation as ev
+import rbf_scenario as S
 
 
 @pytest.fixture(scope="module")
@@ -72,6 +75,31 @@ def test_narrow_gate_loses_the_track_wide_gate_misses_outliers(gate_rows):
     assert wide["hard"]["lost"] == 0.0 and wide["reset"]["rmse"] == pytest.approx(6.5, abs=0.7)
     assert wide["caught"] == pytest.approx(0.60, abs=0.1) and tight["caught"] == pytest.approx(0.77, abs=0.1)
     assert wide["caught"] < tight["caught"]
+
+
+def test_hard_gate_numbers_at_the_narrowest_and_widest_gate():
+    """README, Torbreite: die 56 Ablehnungen und 82 % / 60 % gefangene Ausreißer gelten für das harte Tor."""
+    base = ev.Settings(out_share=0.05, dv=6.0)
+    for gate, false_rej, caught in ((0.9, 56.2, 0.82), (0.9999, 0.15, 0.60)):
+        res = [ev.analyse(replace(base, gate=gate, seed=s)) for s in C.SWEEP_SEEDS]
+        assert sum(a.false_rej["gate"] for a in res) / len(res) == pytest.approx(false_rej, abs=4.0 if gate == 0.9 else 0.1)
+        assert sum(a.caught["gate"] / a.n_true_out for a in res) / len(res) == pytest.approx(caught, abs=0.05)
+
+
+def test_braking_deviation_grows_over_the_first_seconds():
+    """README, Dilemma: Rückstand gegenüber gleicher Geschwindigkeit nach 1, 5 und 10 s beim Bremsen um 8 m/s."""
+    with_braking = S.simulate(C.DEFAULT_SEED, 10.0, 0.3, 0.0, 8.0)
+    without = S.simulate(C.DEFAULT_SEED, 10.0, 0.3, 0.0, 0.0)
+    behind = [without.s[C.MANEUVER_START + k] - with_braking.s[C.MANEUVER_START + k] for k in (1, 5, 10)]
+    assert behind == pytest.approx([0.8, 20.0, 60.0], abs=1e-6)
+
+
+@pytest.mark.parametrize("name", ["Bremsmanöver, keine Ausreißer", "Bremsmanöver und Ausreißer"])
+def test_brake_presets_keep_the_track_as_their_help_says(name):
+    p = C.PRESETS[name]
+    a = ev.analyse(ev.Settings(p["sz"], p["out"], p["dv"], p["q"], p["gate"], p["seed"]))
+    assert not a.lost["gate"]
+    assert "behält auch das harte Tor die Spur" in C.PRESET_HELP[name]
 
 
 def test_sweeps_use_the_fixed_instances():

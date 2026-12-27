@@ -47,6 +47,6 @@ PRESETS = {
 PRESET_HELP = {
     "Standard (Voreinstellung)": "5 % der GPS-Messungen sind Ausreißer mit 80 m Streuung, gleichmäßige Fahrt.",
     "Viele Ausreißer": "Jede fünfte GPS-Messung ist ein Ausreißer.",
-    "Bremsmanöver, keine Ausreißer": "Das Fahrzeug bremst bei Sekunde 60 binnen 5 s um 8 m/s ab: für das Modell mit konstanter Geschwindigkeit ein Ausreißer-Verdacht, in Wahrheit echt.",
-    "Bremsmanöver und Ausreißer": "Beides zugleich: echte Abweichung und falsche Messungen müssen auseinandergehalten werden.",
+    "Bremsmanöver, keine Ausreißer": "Das Fahrzeug bremst bei Sekunde 60 binnen 5 s um 8 m/s ab: für das Modell mit konstanter Geschwindigkeit ein Ausreißer-Verdacht, in Wahrheit echt. Auf dieser Fahrt behält auch das harte Tor die Spur; über 40 feste Fahrten verliert es sie in 60 % (Experiment 2).",
+    "Bremsmanöver und Ausreißer": "Beides zugleich: echte Abweichung und falsche Messungen müssen auseinandergehalten werden. Auf dieser Fahrt behält auch das harte Tor die Spur; über 40 feste Fahrten verliert es sie in 65 % (Experiment 2).",
 }

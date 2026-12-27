@@ -76,7 +76,7 @@ st.markdown(
 Der Kalman-Filter geht von **gaußschem Rauschen** aus: kleine Fehler sind häufig, große extrem selten. Echte GPS-Daten haben aber **Ausreißer** (Mehrwegeffekte, Abschattung, Sprünge),
 und ein einziger davon wird vom Filter wie jede andere Messung eingearbeitet und zieht die Schätzung weit weg. Drei Schutzmaßnahmen laufen hier neben dem ungeschützten Filter: ein hartes **Tor** (Messungen mit zu großer Abweichung
 vom Erwarteten werden verworfen), ein Tor mit **Rückfall** (nach mehreren Ablehnungen in Folge setzt der Filter neu auf) und eine **Huber-Gewichtung** (große Abweichungen zählen weniger,
-werden aber nicht ignoriert). Das Dilemma: eine echte **Abweichung vom Modell**, etwa ein Bremsmanöver, sieht für den Filter zunächst genauso aus wie ein Ausreißer.
+werden aber nicht ignoriert). Das Dilemma: auch eine echte **Abweichung vom Modell**, etwa ein Bremsmanöver, erscheint dem Filter als Messung, die nicht zur Vorhersage passt.
 Die Demo ist das vierte Stück der Linie **Zustandsschätzung und Filter**. Im Unterschied zu den Fall-Demos zeigt sie ein einziges Thema an einem wachsenden Beispiel.
 
 Weiter unten: drei Experimente (**🔬**), **🚧 Wo die Annahmen enden** und der Expander **📐 Mathematische Formulierung**.
@@ -93,8 +93,8 @@ Unsicherheit, entscheidet:
 2. **Tor mit Rückfall:** Wie das harte Tor, aber nach **5 Ablehnungen in Folge** glaubt der Filter seiner Vorhersage nicht mehr und startet bei der aktuellen Messung neu.
 3. **Huber-Gewichtung:** Messungen innerhalb der Schwelle zählen voll; **darüber** wird die Messvarianz entsprechend der Abweichung vergrößert, die Messung zählt weniger, aber sie zählt.
 
-**Das Dilemma:** Ein Ausreißer und ein echter Sprung weg vom Modell liefern in der ersten Sekunde dieselbe Abweichung. Der Unterschied zeigt sich erst über mehrere Sekunden: ein Ausreißer ist einmalig,
-ein Manöver bleibt.
+**Das Dilemma:** Ausreißer und echte Bewegung abseits des Modells zeigen sich beide als Abweichung von der Vorhersage. Der Unterschied liegt im Verlauf: ein Ausreißer ist einmalig,
+ein Manöver wächst und bleibt.
         """
     )
 
@@ -210,11 +210,18 @@ if mrows is not None:
         st.plotly_chart(build_maneuver_sweep(mrows, dirty=True), width="stretch", key="maneuver_dirty_chart")
     hi = next(r for r in mrows if r["dv"] == 8.0)
     top = mrows[-1]
+    lost_reset = max(r["clean"]["gate_reset"]["lost"] for r in mrows)
+    lost_huber = max(r["clean"]["huber"]["lost"] for r in mrows)
+    if lost_reset == 0 and lost_huber == 0:
+        rescue = ("Der Rückfall rettet die Spur, kostet aber Genauigkeit; Huber verliert in keiner dieser Fahrten die Spur, ist im Manöver aber ebenfalls "
+                  "schlechter als der ungeschützte Filter.")
+    else:
+        rescue = (f"Bei diesen Einstellungen verliert über alle Manöverstärken auch der Schutz die Spur: Tor mit Rückfall in höchstens {pct(lost_reset)}, "
+                  f"Huber in höchstens {pct(lost_huber)} der Fahrten ohne Ausreißer.")
     st.info(
         f"Bei einer Abnahme von 8 m/s ohne Ausreißer: ungeschützt {de(hi['clean']['kf']['rmse'])} m, hartes Tor **{de(hi['clean']['gate']['rmse'])} m** "
         f"({pct(hi['clean']['gate']['lost'])} der Fahrten verloren), Tor mit Rückfall {de(hi['clean']['gate_reset']['rmse'])} m, Huber {de(hi['clean']['huber']['rmse'])} m. "
-        f"Bei 10 m/s: hartes Tor {pct(top['clean']['gate']['lost'])} verloren. Der Rückfall rettet die Spur, kostet aber Genauigkeit; Huber verliert in keiner dieser Fahrten die Spur, ist im Manöver aber ebenfalls "
-        "etwas schlechter als der ungeschützte Filter."
+        f"Bei 10 m/s: hartes Tor {pct(top['clean']['gate']['lost'])} verloren. {rescue}"
     )
 
 st.subheader("🔬 Experiment 3: Wie breit soll das Tor sein?")
@@ -227,7 +234,7 @@ if grows is not None:
     tight, wide = grows[0], grows[-1]
     st.info(
         f"Ein enges Tor ({gate_label(tight['g'])}) verwirft im Manöver so viele echte Messungen, dass das harte Tor in {pct(tight['hard']['lost'])} der Fahrten die Spur verliert "
-        f"(im Mittel {tight['false_rej']:.0f} zu Unrecht abgelehnte Messungen je Fahrt); ein weites Tor ({gate_label(wide['g'])}) fängt nur noch {pct(wide['caught'])} der Ausreißer. "
+        f"(das Tor mit Rückfall lehnt dort im Mittel {tight['false_rej']:.0f} echte Messungen je Fahrt zu Unrecht ab); ein weites Tor ({gate_label(wide['g'])}) mit Rückfall fängt nur noch {pct(wide['caught'])} der Ausreißer. "
         "Es gibt keine Einstellung, die beides löst."
     )
 
@@ -241,7 +248,7 @@ st.markdown(
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
 | **Ausreißer sind einzeln und selten** | Treten sie in Serien auf (Tunnelausgang, längere Abschattung), verwirft das Tor mehrere in Folge und gerät in dasselbe Problem wie beim Manöver. | Rückfallregeln, Modelle mit mehreren Zuständen |
-| **Das Bewegungsmodell stimmt** | Bei einem echten Manöver hält jede Tor- und Gewichtungsregel die Abweichung zunächst für einen Ausreißer. Der Rückfall rettet die Spur, kostet aber Genauigkeit. | Mehrere Bewegungsmodelle (IMM) |
+| **Das Bewegungsmodell stimmt** | Bei einem echten Manöver wächst die Abweichung von der Vorhersage, und Tor oder Gewichtung behandeln die Messungen wie Ausreißer. Der Rückfall setzt neu auf, kostet aber Genauigkeit. | Mehrere Bewegungsmodelle (IMM) |
 | **Der erste Messwert ist brauchbar** | Ein Ausreißer genau als Startwert lässt das Tor jede folgende echte Messung verwerfen. Hier ist die erste Messung deshalb nie ein Ausreißer. | Initialisierung aus mehreren Messungen |
 | **Das normale Rauschen ist bekannt** | Wird es zu klein angenommen, verwirft das Tor auch echte Messungen. | Konsistenzprüfung (siehe Kalman-Filter) |
 | **Nur die Vergangenheit** | Ein Glätter könnte mit Blick in die Zukunft Ausreißer und Manöver leichter unterscheiden. | Glätter mit Ausreißerbehandlung |
@@ -261,7 +268,7 @@ with st.expander("📐 Mathematische Formulierung"):
 **Hartes Tor.** Die Messung wird nur eingearbeitet, wenn $\mathrm{NIS}_k \le \gamma$ mit $\gamma = \chi^2_{1;\,\pi}$ (Quantil $\pi$, z. B. 0,99): bei $\pi = 0{,}99$ werden 1 % der echten Messungen abgelehnt.
 **Mit Rückfall:** nach 5 Ablehnungen in Folge wird $\hat x \leftarrow (z_k, \hat v)$, $P \leftarrow \mathrm{diag}(\sigma_z^2, \sigma_{v,0}^2)$ gesetzt.
 
-**Huber-Gewichtung.** Mit $u_k = \nu_k/\sqrt{S_k}$ und der Schwelle $c = 1{,}96$ wird die Messvarianz um $w_k = \max(1, |u_k|/c)$ vergrößert: $r_k = w_k\,\sigma_z^2$. Das entspricht näherungsweise dem Einfluss
+**Huber-Gewichtung.** Mit $u_k = \nu_k/\sqrt{S_k}$ und der Schwelle $c = 1{,}96$ wird die Messvarianz um $\lambda_k = \max(1, |u_k|/c)$ vergrößert: $r_k = \lambda_k\,\sigma_z^2$. Das entspricht näherungsweise dem Einfluss
 der Huber-Verlustfunktion: quadratisch bis $c$, danach linear.
 
 **Hinweis.** Die verwendeten Verfahren sind Standardbausteine; die Demo bildet sie vereinfacht nach (Tor über das Chi-Quadrat-Quantil, Huber-Gewichtung der Messvarianz). Keine Zahl der Demo stammt aus der Literatur, alle sind gemessen.

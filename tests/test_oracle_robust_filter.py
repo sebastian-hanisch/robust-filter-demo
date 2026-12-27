@@ -44,8 +44,8 @@ def test_nis_of_the_plain_filter_exceeds_the_gate_threshold_at_the_nominal_rate(
     assert np.mean(nis) == pytest.approx(1.0, abs=0.06)      # Erwartungswert der Chi-Quadrat-Verteilung mit 1 Freiheitsgrad
 
 
-def test_the_running_gate_rejects_more_than_the_nominal_rate_because_rejections_feed_back():
-    """Nach einer Ablehnung wächst die Unsicherheit nur durch Q und die nächste Messung wird ebenfalls kritischer: die tatsächliche Rate liegt über der nominalen."""
+def test_the_running_gate_rejection_rate_on_clean_data():
+    """Gemessen: das 95-%-Tor lehnt 7,0 % ab statt 5 %, das 99-%-Tor 1,1 %."""
     rates = {}
     for prob in (0.95, 0.99):
         rej = n = 0
@@ -56,8 +56,8 @@ def test_the_running_gate_rejects_more_than_the_nominal_rate_because_rejections_
             n += C.T_STEPS - C.N_BURN
         rates[prob] = rej / n
         assert rates[prob] >= (1 - prob) * 0.9
-    assert rates[0.95] > 0.05 and rates[0.95] < 0.09
-    assert rates[0.99] < 0.02
+    assert rates[0.95] == pytest.approx(0.070, abs=0.005)
+    assert rates[0.99] == pytest.approx(0.011, abs=0.002)
 
 
 def test_unlimited_gate_and_unlimited_huber_threshold_are_the_plain_filter():
